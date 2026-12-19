@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全校レク 出欠・班員確認</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --danger: #e11d48;
+      --danger-bg: #fff1f2;
+      --danger-border: #fda4af;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --border: #e2e8f0;
+      --radius: 16px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    header h1 {
+      font-size: 16px;
+      margin: 0;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #ec4899);
+      display: inline-block;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 18px 16px 40px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .hidden { display: none !important; }
+    label { display: block; font-weight: 700; font-size: 13px; color: #334155; margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 16px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      background: #f8fafc;
+      color: var(--text);
+      transition: 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #4338ca, #4f46e5); }
+    .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #e2e8f0; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger-soft { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+    .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+    .btn-block { width: 100%; }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+    .alert-error { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+    .alert-success { background: var(--success-bg); color: var(--success); border: 1px solid #a7f3d0; }
+
+    /* タブ */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 5px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1;
+      white-space: nowrap;
+      background: transparent;
+      color: #475569;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .tab-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    /* サマリー指標 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .stat-value { font-size: 26px; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .stat-value.danger { color: var(--danger); }
+
+    /* 座席表グリッド（元の行・列をそのまま再現） */
+    .blackboard {
+      background: linear-gradient(135deg, #166534, #14532d);
+      color: #fff;
+      text-align: center;
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      letter-spacing: 0.15em;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.2);
+    }
+    .seat-matrix-wrap { overflow-x: auto; padding-bottom: 6px; }
+    .seat-matrix {
+      display: grid;
+      gap: 8px;
+      min-width: 300px;
+    }
+    .seat-empty { min-height: 68px; }
+    .seat-btn {
+      min-height: 68px;
+      padding: 8px 4px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04);
+      position: relative;
+    }
+    .seat-btn .seat-num {
+      font-weight: 800;
+      font-size: 22px;
+      line-height: 1.1;
+    }
+    .seat-btn .seat-group {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+    .seat-btn.absent {
+      background: var(--danger-bg);
+      border-color: var(--danger);
+      color: var(--danger);
+      box-shadow: 0 4px 10px rgba(225, 29, 72, 0.16);
+    }
+    .seat-btn.absent .seat-group { color: var(--danger); }
+    .seat-btn.absent::after {
+      content: "欠";
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      background: var(--danger);
+      color: #fff;
+      border-radius: 6px;
+      padding: 1px 4px;
+      line-height: 1.2;
+    }
+
+    /* チーム検索カード */
+    .group-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+      background: #f8fafc;
+    }
+    .group-title {
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+    }
+    .num-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 10px;
+      margin: 2px 6px 4px 0;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+    .num-pill.abs {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 12px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; color: #475569; font-size: 13px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-ng { background: var(--danger-bg); color: var(--danger); }
+    .row-flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .note { font-size: 12px; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    .class-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1><span class="logo-dot"></span>全校レク 出欠・班員確認</h1>
+  <div id="headerUser" class="row-flex hidden">
+    <span id="userLabel" style="font-size:13px;font-weight:700;color:#334155;"></span>
+    <button class="btn-secondary btn-sm" onclick="logout()">ログアウト</button>
+  </div>
+</header>
+
+<main>
+  <!-- ログイン画面 -->
+  <section id="loginView" class="card" style="max-width:440px;margin:28px auto;">
+    <h2 style="margin:0 0 6px;font-size:21px;font-weight:800;">ログイン</h2>
+    <p class="note" style="margin:0 0 18px;">役割を選んで進んでください。どの端末からでも同期されます。</p>
+    <div id="loginMsg"></div>
+
+    <label for="roleSelect">役割を選択</label>
+    <select id="roleSelect" onchange="toggleRoleFields()">
+      <option value="rep">代議員（クラス出欠チェック）</option>
+      <option value="exec">執行部（管理・写真スポット確認）</option>
+    </select>
+
+    <div id="repFields">
+      <label for="classSelect">自分のクラス（1〜3年 各4クラス）</label>
+      <select id="classSelect"></select>
+    </div>
+
+    <div id="execFields" class="hidden">
+      <label for="passwordInput">執行部パスワード（数字）</label>
+      <input id="passwordInput" type="password" inputmode="numeric" placeholder="初期パスワード: 1234" />
+      <p class="note" style="margin-top:-8px;">※ 初期パスワードは <b>1234</b> です。ログイン後に変更できます。</p>
+    </div>
+
+    <button id="loginBtn" class="btn-primary btn-block" style="padding:14px;font-size:16px;" onclick="handleLogin()">次へ進む</button>
+  </section>
+
+  <!-- 代議員画面 -->
+  <section id="repView" class="hidden">
+    <div class="card">
+      <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+        <h2 id="repTitle" style="margin:0;font-size:20px;font-weight:800;"></h2>
+        <span id="absentCountBadge" class="badge badge-ok">欠席 0名</span>
+      </div>
+      <p class="note" style="margin:0 0 14px;">不在の人の番号ボタンを押して赤くし、下の送信ボタンを押してください。</p>
+      <div id="repMsg"></div>
+
+      <div class="blackboard">前（黒板・ステージ側）</div>
+      <div class="seat-matrix-wrap">
+        <div id="seatMatrix" class="seat-matrix"></div>
+      </div>
+
+      <button id="submitBtn" class="btn-primary btn-block" style="margin-top:18px;padding:15px;font-size:16px;" onclick="submitAttendance()">
+        この内容で欠席を送信する
+      </button>
+    </div>
+  </section>
+
+  <!-- 執行部画面 -->
+  <section id="execView" class="hidden">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('dashboard', this)">出欠・班員確認</button>
+      <button class="tab-btn" onclick="switchTab('upload', this)">座席表アップロード</button>
+      <button class="tab-btn" onclick="switchTab('settings', this)">設定</button>
+    </div>
+
+    <!-- タブ1: 出欠・写真スポット確認 -->
+    <div id="tab-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">登録済みクラス</div>
+          <div id="statClasses" class="stat-value">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">現在の欠席人数</div>
+          <div id="statAbsent" class="stat-value danger">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row-flex" style="justify-content:space-between;margin-bottom:12px;">
+          <h2 style="margin:0;font-size:17px;font-weight:800;">全クラス 欠席者リスト</h2>
+          <div class="row-flex">
+            <button class="btn-primary btn-sm" onclick="refreshExecData()">最新に更新</button>
+            <button class="btn-secondary btn-sm" onclick="exportAbsentCSV()">CSV出力</button>
+            <button class="btn-danger-soft btn-sm" onclick="clearAllAbsent()">全欠席リセット</button>
+          </div>
+        </div>
+        <div id="execMsg"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>クラス</th>
+                <th>班</th>
+                <th>番号</th>
+              </tr>
+            </thead>
+            <tbody id="absentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 4px;font-size:17px;font-weight:800;">写真スポット用：全チーム（班）検索</h2>
+        <p class="note" style="margin:0 0 12px;">検索専用：<b>◯（クラス）−□（班番号）</b> で <b>1-1 〜 4-12</b> から絞り込めます。</p>
+        <div class="row-flex" style="margin-bottom:12px;">
+          <select id="teamCodeSelect" style="flex:1;margin:0;min-width:140px;" onchange="renderTeams()">
+            <option value="">すべての班（1-1〜4-12）</option>
+          </select>
+          <select id="teamFilterStatus" style="width:auto;margin:0;" onchange="renderTeams()">
+            <option value="all">すべて表示</option>
+            <option value="complete">全員揃っている班のみ</option>
+            <option value="incomplete">欠席がいる班のみ</option>
+          </select>
+        </div>
+        <div id="teamsContainer"></div>
+      </div>
+    </div>
+
+    <!-- タブ2: 座席表アップロード -->
+    <div id="tab-upload" class="hidden">
+      <div class="card">
+        <h2 style="margin:0 0 6px;font-size:17px;font-weight:800;">クラス別 座席表アップロード</h2>
+        <p class="note" style="margin:0 0 14px;">
+          <b>形式（1行に1席）</b>：<code>行,列,班名,番号</code>（氏名は不要）<br>
+          例：<code>1,1,1班,1</code> ＝ 1行目・1列目のマスに「1」ボタンを配置
+        </p>
+        <div id="uploadMsg"></div>
+
+        <label for="uploadClass">登録先のクラス（1〜3年 各4クラス）</label>
+        <select id="uploadClass"></select>
+
+        <label for="csvFile">CSVファイルから読み込む（任意）</label>
+        <input id="csvFile" type="file" accept=".csv,.txt" onchange="loadCsvFile(event)" />
+
+        <label for="seatText">座席表データ</label>
+        <textarea id="seatText" rows="7" placeholder="1,1,1班,1&#10;1,2,1班,2&#10;1,4,2班,3&#10;2,1,1班,4"></textarea>
+
+        <div class="row-flex">
+          <button class="btn-primary" onclick="saveClassSeats()">このクラスに登録する</button>
+          <button class="btn-secondary" onclick="insertDemoText()">入力例（1-1）をセット</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 12px;font-size:16px;font-weight:800;">登録済みクラス一覧</h3>
+        <div id="registeredClasses"></div>
+      </div>
+    </div>
+
+    <!-- タブ3: セキュリティ設定 -->
+    <div id="tab-settings" class="hidden">
+      <div class="card">
+        <h2 style="margin:0 0 12px;font-size:17px;font-weight:800;">執行部パスワード変更</h2>
+        <div id="settingsMsg"></div>
+
+        <label for="newPass">新しい執行部パスワード（数字4桁以上推奨）</label>
+        <input id="newPass" type="password" inputmode="numeric" placeholder="新しい数字パスワード" />
+        <button class="btn-primary btn-sm" onclick="changePassword()">パスワードを変更</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const GAS_URL = "https://script.google.com/macros/s/AKfycbzYvV4kL_Qalml-aRh3soXuu4ZUt9gXaRJ61aZKClyFlAhgsjiEO6nyVsiFgoRI30jz/exec";
+
+  const CLASS_LIST = [
+    "1-1", "1-2", "1-3", "1-4",
+    "2-1", "2-2", "2-3", "2-4",
+    "3-1", "3-2", "3-3", "3-4"
+  ];
+
+  let currentSession = null;
+  let repSeats = [];
+  let draftAbsent = new Set();
+  let execData = { classes: {}, rawClassKeys: {}, absent: {} };
+
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+
+  function showMsg(elId, text, type) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.innerHTML = `<div class="alert alert-${type}">${esc(text)}</div>`;
+    setTimeout(() => { if (el.textContent === text) el.innerHTML = ""; }, 4500);
+  }
+
+  // スプレッドシートの日付自動変換（Thu Jan 01 2026...）を「1-1」に戻す
+  function normalizeClassName(raw) {
+    const s = String(raw ?? "").trim();
+    if (!s) return "";
+    if (/^[1-3]-[1-4]$/.test(s)) return s;
+    const monthMap = {
+      Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6,
+      Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12
+    };
+    const m = s.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+0?(\d{1,2})\b/);
+    if (m) return `${monthMap[m[1]]}-${Number(m[2])}`;
+    const iso = s.match(/^\d{4}-0?(\d{1,2})-0?(\d{1,2})/);
+    if (iso) return `${Number(iso[1])}-${Number(iso[2])}`;
+    return s;
+  }
+
+  // 生データを正規化しつつ、削除用に元のキー名もすべて保持する
+  function normalizeAllData(raw) {
+    const classes = {};
+    const rawClassKeys = {};
+    const absent = {};
+    Object.keys(raw.classes || {}).forEach(k => {
+      const nk = normalizeClassName(k);
+      if (!classes[nk]) classes[nk] = [];
+      if (!rawClassKeys[nk]) rawClassKeys[nk] = [];
+      if (raw.classes[k] && raw.classes[k].length) {
+        classes[nk] = raw.classes[k];
+      }
+      rawClassKeys[nk].push(k);
+    });
+    // 空クラスは除外
+    Object.keys(classes).forEach(nk => {
+      if (!classes[nk] || !classes[nk].length) delete classes[nk];
+    });
+    Object.keys(raw.absent || {}).forEach(k => {
+      const nk = normalizeClassName(k);
+      if (!absent[nk]) absent[nk] = [];
+      absent[nk] = Array.from(new Set([...absent[nk], ...(raw.absent[k] || []).map(String)]));
+    });
+    return { classes, rawClassKeys, absent };
+  }
+
+  function initDropdowns() {
+    const clsOptions = CLASS_LIST.map(c => `<option value="${c}">${c}</option>`).join("");
+    document.getElementById("classSelect").innerHTML = clsOptions;
+    document.getElementById("uploadClass").innerHTML = clsOptions;
+
+    const teamSelect = document.getElementById("teamCodeSelect");
+    let teamOpts = `<option value="">すべての班（1-1〜4-12）</option>`;
+    for (let c = 1; c <= 4; c++) {
+      for (let g = 1; g <= 12; g++) {
+        teamOpts += `<option value="${c}-${g}">${c}-${g}</option>`;
+      }
+    }
+    teamSelect.innerHTML = teamOpts;
+  }
+
+  async function apiGet(params) {
+    const qs = new URLSearchParams(params).toString();
+    const res = await fetch(`${GAS_URL}?${qs}`);
+    return await res.json();
+  }
+
+  async function apiPost(body) {
+    const res = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body)
+    });
+    return await res.json();
+  }
+
+  function toggleRoleFields() {
+    const role = document.getElementById("roleSelect").value;
+    document.getElementById("repFields").classList.toggle("hidden", role !== "rep");
+    document.getElementById("execFields").classList.toggle("hidden", role !== "exec");
+  }
+
+  async function handleLogin() {
+    const btn = document.getElementById("loginBtn");
+    btn.disabled = true; btn.textContent = "確認中...";
+
+    try {
+      const role = document.getElementById("roleSelect").value;
+      if (role === "rep") {
+        const cls = document.getElementById("classSelect").value;
+        const raw = await apiGet({ action: "getAll" });
+        if (!raw.ok) { showMsg("loginMsg", "データの取得に失敗しました。", "error"); return; }
+        const data = normalizeAllData(raw);
+        const seats = data.classes[cls] || [];
+        if (!seats.length) {
+          showMsg("loginMsg", `「${cls}」の座席表がまだ登録されていません。`, "error");
+          return;
+        }
+        currentSession = { role: "rep", className: cls };
+        repSeats = seats;
+        draftAbsent = new Set(data.absent[cls] || []);
+        enterView("repView", `代議員 ${cls}`);
+        renderRepMatrix();
+      } else {
+        const password = document.getElementById("passwordInput").value.trim();
+        const res = await apiPost({ action: "loginExec", password });
+        if (!res.ok) { showMsg("loginMsg", "パスワードが違います。", "error"); return; }
+        document.getElementById("passwordInput").value = "";
+        currentSession = { role: "exec" };
+        enterView("execView", "執行部");
+        await refreshExecData();
+      }
+    } catch (e) {
+      showMsg("loginMsg", "通信に失敗しました。ネットワークを確認してください。", "error");
+    } finally {
+      btn.disabled = false; btn.textContent = "次へ進む";
+    }
+  }
+
+  function enterView(viewId, label) {
+    ["loginView", "repView", "execView"].forEach(id => {
+      document.getElementById(id).classList.toggle("hidden", id !== viewId);
+    });
+    document.getElementById("headerUser").classList.remove("hidden");
+    document.getElementById("userLabel").textContent = label;
+  }
+
+  function logout() {
+    currentSession = null;
+    ["repView", "execView"].forEach(id => document.getElementById(id).classList.add("hidden"));
+    document.getElementById("loginView").classList.remove("hidden");
+    document.getElementById("headerUser").classList.add("hidden");
+  }
+
+  function renderRepMatrix() {
+    document.getElementById("repTitle").textContent = `${currentSession.className} 座席表`;
+    const badge = document.getElementById("absentCountBadge");
+    badge.textContent = `欠席 ${draftAbsent.size}名`;
+    badge.className = `badge ${draftAbsent.size > 0 ? "badge-ng" : "badge-ok"}`;
+
+    let maxRow = 1, maxCol = 1;
+    const map = {};
+    repSeats.forEach(s => {
+      if (s.row > maxRow) maxRow = s.row;
+      if (s.col > maxCol) maxCol = s.col;
+      map[`${s.row}-${s.col}`] = s;
+    });
+
+    const matrix = document.getElementById("seatMatrix");
+    matrix.style.gridTemplateColumns = `repeat(${maxCol}, minmax(66px, 1fr))`;
+
+    let html = "";
+    for (let r = 1; r <= maxRow; r++) {
+      for (let c = 1; c <= maxCol; c++) {
+        const s = map[`${r}-${c}`];
+        if (!s) {
+          html += `<div class="seat-empty"></div>`;
+        } else {
+          const isAbs = draftAbsent.has(s.num);
+          html += `<button class="seat-btn ${isAbs ? "absent" : ""}" onclick="toggleSeat('${esc(s.num)}')">
+            <span class="seat-num">${esc(s.num)}</span>
+            ${s.group ? `<span class="seat-group">${esc(s.group)}</span>` : ""}
+          </button>`;
+        }
+      }
+    }
+    matrix.innerHTML = html;
+  }
+
+  function toggleSeat(num) {
+    if (draftAbsent.has(num)) draftAbsent.delete(num);
+    else draftAbsent.add(num);
+    renderRepMatrix();
+  }
+
+  async function submitAttendance() {
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true; btn.textContent = "送信中...";
+    try {
+      const res = await apiPost({
+        action: "submitAbsent",
+        cls: currentSession.className,
+        nums: Array.from(draftAbsent)
+      });
+      if (res.ok) {
+        showMsg("repMsg", `送信完了しました！（欠席: ${res.count}名）`, "success");
+      } else {
+        showMsg("repMsg", "送信に失敗しました。", "error");
+      }
+    } catch (e) {
+      showMsg("repMsg", "通信エラーが発生しました。", "error");
+    } finally {
+      btn.disabled = false; btn.textContent = "この内容で欠席を送信する";
+    }
+  }
+
+  function switchTab(tab, btn) {
+    ["dashboard", "upload", "settings"].forEach(t => {
+      document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+    });
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+
+  async function refreshExecData() {
+    try {
+      const raw = await apiGet({ action: "getAll" });
+      if (raw.ok) {
+        execData = normalizeAllData(raw);
+        renderStats();
+        renderAbsentTable();
+        renderTeams();
+        renderRegisteredClasses();
+      }
+    } catch (e) {
+      showMsg("execMsg", "最新データの取得に失敗しました。", "error");
+    }
+  }
+
+  function renderStats() {
+    const clsKeys = Object.keys(execData.classes || {});
+    let totalAbs = 0;
+    clsKeys.forEach(cls => {
+      const absSet = new Set(execData.absent[cls] || []);
+      (execData.classes[cls] || []).forEach(s => { if (absSet.has(s.num)) totalAbs++; });
+    });
+    document.getElementById("statClasses").textContent = clsKeys.length;
+    document.getElementById("statAbsent").textContent = totalAbs;
+  }
+
+  function renderAbsentTable() {
+    const tbody = document.getElementById("absentTableBody");
+    const rows = [];
+    Object.keys(execData.classes || {}).sort().forEach(cls => {
+      const absSet = new Set(execData.absent[cls] || []);
+      (execData.classes[cls] || []).forEach(s => {
+        if (absSet.has(s.num)) {
+          rows.push(`<tr>
+            <td><b>${esc(cls)}</b></td>
+            <td>${esc(s.group || "-")}</td>
+            <td><b>${esc(s.num)}</b></td>
+          </tr>`);
+        }
+      });
+    });
+    tbody.innerHTML = rows.length ? rows.join("") : `<tr><td colspan="3" style="text-align:center;color:var(--muted);">現在、欠席者はいません。</td></tr>`;
+  }
+
+  function extractGroupNum(gName) {
+    const m = String(gName || "").match(/\d+/);
+    return m ? m[0] : "";
+  }
+
+  function renderTeams() {
+    const selectedCode = (document.getElementById("teamCodeSelect").value || "").trim();
+    const filter = document.getElementById("teamFilterStatus").value;
+    const container = document.getElementById("teamsContainer");
+    const blocks = [];
+
+    Object.keys(execData.classes || {}).sort().forEach(cls => {
+      const absSet = new Set(execData.absent[cls] || []);
+      const groups = {};
+      (execData.classes[cls] || []).forEach(s => {
+        const g = s.group || "未分類";
+        if (!groups[g]) groups[g] = [];
+        groups[g].push(s);
+      });
+      Object.keys(groups).forEach(gName => {
+        const members = groups[gName];
+        const absCount = members.filter(m => absSet.has(m.num)).length;
+        if (filter === "complete" && absCount > 0) return;
+        if (filter === "incomplete" && absCount === 0) return;
+
+        if (selectedCode) {
+          const [scCls, scGrp] = selectedCode.split("-");
+          const clsNum = (cls.split("-")[1] || cls.split("-")[0]);
+          const grpNum = extractGroupNum(gName);
+          const matchExact = (gName === selectedCode) || (clsNum === scCls && grpNum === scGrp) || (`${cls}` === selectedCode && !grpNum);
+          if (!matchExact) return;
+        }
+
+        const badge = absCount === 0
+          ? `<span class="badge badge-ok">全員揃っています</span>`
+          : `<span class="badge badge-ng">欠席 ${absCount}名</span>`;
+
+        const mHtml = members.map(m => {
+          const isAbs = absSet.has(m.num);
+          return `<span class="num-pill ${isAbs ? "abs" : ""}">${esc(m.num)}${isAbs ? "欠" : ""}</span>`;
+        }).join("");
+
+        blocks.push(`<div class="group-box"><div class="group-title"><span>${esc(cls)} / ${esc(gName)}</span>${badge}</div><div>${mHtml}</div></div>`);
+      });
+    });
+
+    container.innerHTML = blocks.length ? blocks.join("") : `<p class="note">該当するチームがありません。</p>`;
+  }
+
+  function exportAbsentCSV() {
+    let csv = "\uFEFFクラス,班,番号\n";
+    Object.keys(execData.classes || {}).sort().forEach(cls => {
+      const absSet = new Set(execData.absent[cls] || []);
+      (execData.classes[cls] || []).forEach(s => {
+        if (absSet.has(s.num)) {
+          csv += `"${cls}","${s.group || ""}","${s.num}"\n`;
+        }
+      });
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "absent_list.csv"; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function clearAllAbsent() {
+    if (!confirm("全クラスの欠席データをリセットしますか？")) return;
+    await apiPost({ action: "clearAbsent" });
+    await refreshExecData();
+    showMsg("execMsg", "全クラスの欠席をリセットしました。", "success");
+  }
+
+  function loadCsvFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => { document.getElementById("seatText").value = e.target.result; };
+    reader.readAsText(file, "UTF-8");
+  }
+
+  function insertDemoText() {
+    document.getElementById("uploadClass").value = "1-1";
+    document.getElementById("seatText").value =
+`1,1,1班,1
+1,2,1班,2
+1,4,2班,3
+1,5,2班,4
+2,1,1班,5
+2,2,1班,6
+2,4,2班,7
+2,5,2班,8`;
+  }
+
+  async function saveClassSeats() {
+    const cls = document.getElementById("uploadClass").value;
+    const raw = document.getElementById("seatText").value.trim();
+    if (!cls || !raw) {
+      showMsg("uploadMsg", "クラスと座席表データを入力してください。", "error");
+      return;
+    }
+    const seats = [];
+    raw.split(/\r?\n/).forEach(line => {
+      const p = line.split(/[,\t]/).map(x => x.trim());
+      if (p.length >= 4 && p[0] && p[1] && p[3]) {
+        seats.push({ row: Number(p[0]), col: Number(p[1]), group: p[2], num: p[3], name: "" });
+      }
+    });
+    if (!seats.length) {
+      showMsg("uploadMsg", "形式を確認してください（1行に「行,列,班名,番号」）。", "error");
+      return;
+    }
+    const res = await apiPost({ action: "saveSeats", cls, seats });
+    if (res.ok) {
+      showMsg("uploadMsg", `${cls} に ${res.count} 席を登録しました。`, "success");
+      await refreshExecData();
+    }
+  }
+
+  // ★ 削除バグ修正：日付化けした元のキー名も含めてすべて削除＆空上書き
+  async function deleteClass(cls) {
+    if (!confirm(`${cls} の座席表を削除しますか？`)) return;
+    const rawKeys = Array.from(new Set([cls, ...(execData.rawClassKeys[cls] || [])]));
+    for (const k of rawKeys) {
+      await apiPost({ action: "saveSeats", cls: k, seats: [] });
+      await apiPost({ action: "deleteClass", cls: k });
+    }
+    await apiPost({ action: "submitAbsent", cls, nums: [] });
+    await refreshExecData();
+    showMsg("uploadMsg", `${cls} の座席表を削除しました。`, "success");
+  }
+
+  function renderRegisteredClasses() {
+    const el = document.getElementById("registeredClasses");
+    const keys = Object.keys(execData.classes || {}).sort();
+    el.innerHTML = keys.length ? keys.map(cls => `
+      <div class="class-item">
+        <span><b>${esc(cls)}</b> <span class="note">（${execData.classes[cls].length}席）</span></span>
+        <button class="btn-danger-soft btn-sm" onclick="deleteClass('${esc(cls)}')">削除</button>
+      </div>
+    `).join("") : `<p class="note">まだクラスが登録されていません。</p>`;
+  }
+
+  async function changePassword() {
+    const np = document.getElementById("newPass").value.trim();
+    if (np.length < 4) { showMsg("settingsMsg", "4文字以上の数字を入力してください。", "error"); return; }
+    const res = await apiPost({ action: "changePassword", newPassword: np });
+    if (res.ok) {
+      document.getElementById("newPass").value = "";
+      showMsg("settingsMsg", "パスワードを変更しました。", "success");
+    }
+  }
+
+  initDropdowns();
+</script>
+</body>
+</html>
